@@ -1,0 +1,20 @@
+services:
+
+  autoservice:
+
+    build: .
+
+    container_name: autoservice-app
+
+    ports:
+      - "127.0.0.1:5001:5000"
+
+    volumes:
+      - ./auto_service.db:/app/auto_service.db
+
+    environment:
+      - OLLAMA_URL=http://host.docker.internal:11434/api/generate
+      - OLLAMA_MODEL=qwen2.5:3b
+      - PYTHONUNBUFFERED=1
+
+    restart: unless-stopped

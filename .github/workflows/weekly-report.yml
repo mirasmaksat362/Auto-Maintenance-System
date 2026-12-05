@@ -30,12 +30,10 @@ jobs:
           python-version: '3.12'
 
       - name: Install Python dependencies
-        run: |
-          python -m pip install requests
+        run: python -m pip install requests
 
       - name: Install Ollama
-        run: |
-          curl -fsSL https://ollama.com/install.sh | sh
+        run: curl -fsSL https://ollama.com/install.sh | sh
 
       - name: Start Ollama
         run: |
@@ -53,19 +51,76 @@ jobs:
           exit 1
 
       - name: Download AI model
+        run: ollama pull qwen2.5:3b
+
+      - name: Check GitHub API connection
+        env:
+          GITHUB_TOKEN: ${{ secrets.PM_GITHUB_TOKEN }}
         run: |
-          ollama pull qwen2.5:3b
+          python - <<'PY'
+          import os
+          import requests
+
+          token = os.getenv("GITHUB_TOKEN")
+
+          if not token:
+              raise SystemExit("ERROR: GitHub token is missing")
+
+          headers = {
+              "Authorization": f"Bearer {token}"
+          }
+
+          response = requests.get(
+              "https://api.github.com/user",
+              headers=headers,
+              timeout=30
+          )
+
+          print("GitHub HTTP status:", response.status_code)
+
+          response.raise_for_status()
+
+          print("GitHub authentication successful")
+          PY
 
       - name: Generate weekly status report
         env:
           GITHUB_TOKEN: ${{ secrets.PM_GITHUB_TOKEN }}
         run: |
-          if python weekly_status_report.py > /tmp/pm_report.log 2>&1; then
-            echo "Weekly report generated successfully."
-          else
-            echo "Weekly report generation failed."
-            exit 1
-          fi
+          python - <<'PY'
+          import sys
+          import contextlib
+
+          try:
+              with open("/tmp/pm_report.log", "w") as log:
+                  with contextlib.redirect_stdout(log):
+                      with contextlib.redirect_stderr(log):
+                          import weekly_status_report
+                          weekly_status_report.main()
+
+              print("Weekly report generated successfully.")
+
+          except Exception as error:
+              print("Error type:", type(error).__name__)
+
+              response = getattr(error, "response", None)
+
+              if response is not None:
+                  print("HTTP status:", response.status_code)
+
+              tb = error.__traceback__
+
+              while tb:
+                  print(
+                      "Function:",
+                      tb.tb_frame.f_code.co_name,
+                      "Line:",
+                      tb.tb_lineno
+                  )
+                  tb = tb.tb_next
+
+              sys.exit(1)
+          PY
 
       - name: Verify report files
         run: |

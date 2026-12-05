@@ -1,0 +1,5 @@
+﻿Метрика,Мәні,Себебі
+Deployment Frequency,Өлшенбеген,Өндірістік deployment тарихы жоқ
+Lead Time for Changes,Өлшенбеген,Deployment уақыттары тіркелмеген
+Change Failure Rate,Өлшенбеген,Өндірістік өзгерістер тарихы жоқ
+Failed Deployment Recovery Time,Өлшенбеген,Қалпына келтіру уақыты өлшенбеген

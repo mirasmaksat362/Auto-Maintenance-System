@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Автокөліктер{% endblock %}
+
+{% block content %}
+
+<h1>Автокөліктерді басқару</h1>
+
+<form method="POST" action="{{ url_for('vehicles') }}">
+
+    <h2>Жаңа автокөлік тіркеу</h2>
+
+    <label>Автокөлік маркасы</label>
+    <input type="text" name="brand"
+           placeholder="Мысалы: Toyota" required>
+
+    <label>Автокөлік моделі</label>
+    <input type="text" name="model"
+           placeholder="Мысалы: Camry" required>
+
+    <label>Шығарылған жылы</label>
+    <input type="number" name="year"
+           min="1900" max="2027"
+           placeholder="2024" required>
+
+    <label>Мемлекеттік нөмірі</label>
+    <input type="text" name="plate_number"
+           placeholder="123 ABC 01" required>
+
+    <label>Жүрген жолы (км)</label>
+    <input type="number" name="mileage"
+           min="0" placeholder="45000" required>
+
+    <label>Автокөлік иесі</label>
+    <input type="text" name="owner"
+           placeholder="Аты-жөні" required>
+
+    <button type="submit" class="btn-success">
+        + Автокөлік қосу
+    </button>
+
+</form>
+
+<div class="table-container">
+
+    <h2>Тіркелген автокөліктер</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>Маркасы</th>
+                <th>Моделі</th>
+                <th>Жылы</th>
+                <th>Мемлекеттік нөмірі</th>
+                <th>Жүрген жолы</th>
+                <th>Иесі</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for vehicle in vehicles | default([]) %}
+
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ vehicle.brand }}</td>
+                <td>{{ vehicle.model }}</td>
+                <td>{{ vehicle.year }}</td>
+                <td>{{ vehicle.plate_number }}</td>
+                <td>{{ vehicle.mileage }} км</td>
+                <td>{{ vehicle.owner }}</td>
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="7" style="text-align: center;">
+                    Әзірге автокөліктер тіркелмеген.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}

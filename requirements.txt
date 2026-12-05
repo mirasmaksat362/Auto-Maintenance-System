@@ -8,3 +8,4 @@ numpy
 matplotlib
 requests
 python-dotenv
+Pillow==13.0.0

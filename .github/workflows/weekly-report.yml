@@ -1,0 +1,81 @@
+name: Weekly PM Status Report
+
+on:
+  schedule:
+    - cron: '30 4 * * 1'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  weekly-report:
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 30
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install requests
+
+      - name: Install Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+
+      - name: Start Ollama
+        run: |
+          if ! curl -fsS http://localhost:11434/api/tags >/dev/null 2>&1; then
+            nohup ollama serve > /tmp/ollama.log 2>&1 &
+          fi
+
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:11434/api/tags >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          exit 1
+
+      - name: Download AI model
+        run: |
+          ollama pull qwen2.5:3b
+
+      - name: Generate weekly status report
+        env:
+          GITHUB_TOKEN: ${{ secrets.PM_GITHUB_TOKEN }}
+        run: |
+          if python weekly_status_report.py > /tmp/pm_report.log 2>&1; then
+            echo "Weekly report generated successfully."
+          else
+            echo "Weekly report generation failed."
+            exit 1
+          fi
+
+      - name: Verify report files
+        run: |
+          test -s reports/weekly_status_report.md
+          test -s reports/pm_project_snapshot.json
+          echo "Report files verified successfully."
+
+      - name: Remove private report data
+        if: always()
+        run: |
+          rm -f /tmp/pm_report.log
+          rm -f reports/weekly_status_report.md
+          rm -f reports/pm_project_snapshot.json

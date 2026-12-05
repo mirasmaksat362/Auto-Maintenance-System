@@ -14,7 +14,7 @@
     <select name="vehicle_id" required>
         <option value="">Автокөлікті таңдаңыз</option>
 
-        {% for vehicle in vehicles | default([]) %}
+        {% for vehicle in vehicles %}
         <option value="{{ vehicle.id }}">
             {{ vehicle.brand }} {{ vehicle.model }}
             ({{ vehicle.plate_number }})
@@ -70,12 +70,13 @@
                 <th>Жүріс</th>
                 <th>Құны</th>
                 <th>Мәртебесі</th>
+                <th>Әрекет</th>
             </tr>
         </thead>
 
         <tbody>
 
-            {% for item in maintenance_list | default([]) %}
+            {% for item in maintenance_list %}
 
             <tr>
                 <td>{{ loop.index }}</td>
@@ -86,33 +87,67 @@
 
                 <td>{{ item.planned_date }}</td>
 
-                <td>{{ item.planned_mileage or '—' }} км</td>
+                <td>
+                    {% if item.planned_mileage is not none %}
+                        {{ item.planned_mileage }} км
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
 
                 <td>{{ item.cost }} ₸</td>
 
                 <td>
                     {% if item.status == 'Орындалған' %}
+
                         <span class="status completed">
                             Орындалған
                         </span>
 
                     {% elif item.status == 'Мерзімі өткен' %}
+
                         <span class="status overdue">
                             Мерзімі өткен
                         </span>
 
                     {% else %}
+
                         <span class="status planned">
                             Жоспарланған
                         </span>
+
                     {% endif %}
                 </td>
+
+                <td>
+                    {% if item.status != 'Орындалған' %}
+
+                    <form method="POST"
+                          action="{{ url_for('complete_maintenance', item_id=item.id) }}"
+                          style="margin: 0; padding: 0; background: transparent;">
+
+                        <button type="submit"
+                                class="btn-success">
+                            ✓ Орындау
+                        </button>
+
+                    </form>
+
+                    {% else %}
+
+                    <span style="color: green;">
+                        ✓ Аяқталды
+                    </span>
+
+                    {% endif %}
+                </td>
+
             </tr>
 
             {% else %}
 
             <tr>
-                <td colspan="7" style="text-align: center;">
+                <td colspan="8" style="text-align: center;">
                     Әзірге жоспарланған қызметтер жоқ.
                 </td>
             </tr>

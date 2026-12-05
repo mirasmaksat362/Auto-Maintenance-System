@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Жөндеу тарихы{% endblock %}
+
+{% block content %}
+
+<h1>Автокөліктердің жөндеу тарихы</h1>
+
+<form method="POST" action="{{ url_for('history') }}">
+
+    <h2>Жаңа жөндеу жұмысын тіркеу</h2>
+
+    <label>Автокөлікті таңдау</label>
+    <select name="vehicle_id" required>
+
+        <option value="">Автокөлікті таңдаңыз</option>
+
+        {% for vehicle in vehicles | default([]) %}
+
+        <option value="{{ vehicle.id }}">
+            {{ vehicle.brand }} {{ vehicle.model }}
+            ({{ vehicle.plate_number }})
+        </option>
+
+        {% endfor %}
+
+    </select>
+
+    <label>Жөндеу түрі</label>
+    <select name="repair_type" required>
+        <option value="">Жөндеу түрін таңдаңыз</option>
+        <option>Май ауыстыру</option>
+        <option>Қозғалтқышты жөндеу</option>
+        <option>Тежегіш жүйесін жөндеу</option>
+        <option>Беріліс қорабын жөндеу</option>
+        <option>Шиналарды ауыстыру</option>
+        <option>Аккумуляторды ауыстыру</option>
+        <option>Электр жүйесін жөндеу</option>
+        <option>Аспа жүйесін жөндеу</option>
+        <option>Диагностика</option>
+        <option>Басқа жөндеу жұмысы</option>
+    </select>
+
+    <label>Жөндеу жүргізілген күн</label>
+    <input type="date" name="repair_date" required>
+
+    <label>Автокөліктің жүрген жолы (км)</label>
+    <input type="number" name="mileage"
+           min="0" placeholder="50000" required>
+
+    <label>Жөндеу құны (теңге)</label>
+    <input type="number" name="cost"
+           min="0" step="0.01"
+           placeholder="35000" required>
+
+    <label>Орындалған жұмыстардың сипаттамасы</label>
+    <textarea name="description"
+              placeholder="Жөндеу жұмыстары туралы ақпарат">
+    </textarea>
+
+    <button type="submit" class="btn-success">
+        + Жөндеу жұмысын тіркеу
+    </button>
+
+</form>
+
+<div class="table-container">
+
+    <h2>Орындалған жөндеу жұмыстары</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>Автокөлік</th>
+                <th>Жөндеу түрі</th>
+                <th>Жөндеу күні</th>
+                <th>Жүрген жолы</th>
+                <th>Құны</th>
+                <th>Сипаттамасы</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for item in repair_list | default([]) %}
+
+            <tr>
+                <td>{{ loop.index }}</td>
+
+                <td>{{ item.brand }} {{ item.model }}</td>
+
+                <td>{{ item.repair_type }}</td>
+
+                <td>{{ item.repair_date }}</td>
+
+                <td>{{ item.mileage }} км</td>
+
+                <td>{{ item.cost }} ₸</td>
+
+                <td>{{ item.description or '—' }}</td>
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="7" style="text-align: center;">
+                    Әзірге жөндеу жұмыстары тіркелмеген.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}

@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for
 from database import init_db, get_db_connection
 from datetime import date, timedelta
 from contextlib import closing
+from ai_module import analyze_fault
 import sqlite3
 import math
 
@@ -13,6 +14,7 @@ init_db()
 # Мерзімдер мен хабарламаларды жаңарту
 
 def update_statuses(conn):
+
     today = date.today().isoformat()
     upcoming = (date.today() + timedelta(days=7)).isoformat()
 
@@ -31,6 +33,7 @@ def update_statuses(conn):
     """).fetchall()
 
     for item in items:
+
         messages = []
 
         if item["planned_date"] < today:
@@ -46,6 +49,7 @@ def update_statuses(conn):
             messages.append("Жоспарланған жүріс шегіне жетті")
 
         for message in messages:
+
             text = (
                 f"ТҚК №{item['id']}: "
                 f"{item['service_type']} — {message}"
@@ -57,6 +61,7 @@ def update_statuses(conn):
             """, (item["vehicle_id"], text)).fetchone()
 
             if not exists:
+
                 conn.execute("""
                     INSERT INTO notifications
                     (vehicle_id, message, notification_date)
@@ -70,7 +75,9 @@ def update_statuses(conn):
 
 @app.route("/")
 def dashboard():
+
     with closing(get_db_connection()) as conn:
+
         update_statuses(conn)
 
         total_vehicles = conn.execute(
@@ -115,20 +122,27 @@ def dashboard():
 
 @app.route("/vehicles", methods=["GET", "POST"])
 def vehicles():
+
     with closing(get_db_connection()) as conn:
 
         if request.method == "POST":
+
             try:
+
                 brand = request.form["brand"].strip()
                 model = request.form["model"].strip()
                 year = int(request.form["year"])
+
                 plate_number = request.form[
                     "plate_number"
                 ].strip().upper()
+
                 mileage = int(request.form["mileage"])
                 owner = request.form["owner"].strip()
 
-                if not all([brand, model, plate_number, owner]):
+                if not all([
+                    brand, model, plate_number, owner
+                ]):
                     raise ValueError()
 
                 if mileage < 0 or not 1900 <= year <= date.today().year + 1:
@@ -140,22 +154,29 @@ def vehicles():
                      mileage, owner)
                     VALUES (?, ?, ?, ?, ?, ?)
                 """, (
-                    brand, model, year,
-                    plate_number, mileage, owner
+                    brand,
+                    model,
+                    year,
+                    plate_number,
+                    mileage,
+                    owner
                 ))
 
                 conn.commit()
 
             except sqlite3.IntegrityError:
+
                 return "Бұл мемлекеттік нөмір тіркелген!", 400
 
             except (ValueError, KeyError):
+
                 return "Мәліметтерді дұрыс енгізіңіз!", 400
 
             return redirect(url_for("vehicles"))
 
         vehicle_list = conn.execute("""
-            SELECT * FROM vehicles ORDER BY id DESC
+            SELECT * FROM vehicles
+            ORDER BY id DESC
         """).fetchall()
 
     return render_template(
@@ -168,12 +189,18 @@ def vehicles():
 
 @app.route("/maintenance", methods=["GET", "POST"])
 def maintenance():
+
     with closing(get_db_connection()) as conn:
 
         if request.method == "POST":
+
             try:
+
                 vehicle_id = int(request.form["vehicle_id"])
-                service_type = request.form["service_type"].strip()
+
+                service_type = request.form[
+                    "service_type"
+                ].strip()
 
                 planned_date = date.fromisoformat(
                     request.form["planned_date"]
@@ -188,8 +215,13 @@ def maintenance():
                     if mileage_value else None
                 )
 
-                cost = float(request.form.get("cost") or 0)
-                description = request.form.get("description", "").strip()
+                cost = float(
+                    request.form.get("cost") or 0
+                )
+
+                description = request.form.get(
+                    "description", ""
+                ).strip()
 
                 if (
                     not service_type
@@ -209,9 +241,12 @@ def maintenance():
                      cost, description, status)
                     VALUES (?, ?, ?, ?, ?, ?, 'Жоспарланған')
                 """, (
-                    vehicle_id, service_type,
-                    planned_date, planned_mileage,
-                    cost, description
+                    vehicle_id,
+                    service_type,
+                    planned_date,
+                    planned_mileage,
+                    cost,
+                    description
                 ))
 
                 conn.execute("""
@@ -226,7 +261,12 @@ def maintenance():
 
                 conn.commit()
 
-            except (ValueError, KeyError, sqlite3.IntegrityError):
+            except (
+                ValueError,
+                KeyError,
+                sqlite3.IntegrityError
+            ):
+
                 return "Қызмет мәліметтерін тексеріңіз!", 400
 
             return redirect(url_for("maintenance"))
@@ -234,7 +274,8 @@ def maintenance():
         update_statuses(conn)
 
         vehicle_list = conn.execute("""
-            SELECT * FROM vehicles ORDER BY brand
+            SELECT * FROM vehicles
+            ORDER BY brand
         """).fetchall()
 
         maintenance_list = conn.execute("""
@@ -253,9 +294,14 @@ def maintenance():
 
 # 4. Қызметті орындалған деп белгілеу
 
-@app.route("/maintenance/complete/<int:item_id>", methods=["POST"])
+@app.route(
+    "/maintenance/complete/<int:item_id>",
+    methods=["POST"]
+)
 def complete_maintenance(item_id):
+
     with closing(get_db_connection()) as conn:
+
         conn.execute("""
             UPDATE maintenance
             SET status = 'Орындалған'
@@ -271,20 +317,30 @@ def complete_maintenance(item_id):
 
 @app.route("/history", methods=["GET", "POST"])
 def history():
+
     with closing(get_db_connection()) as conn:
 
         if request.method == "POST":
+
             try:
+
                 vehicle_id = int(request.form["vehicle_id"])
-                repair_type = request.form["repair_type"].strip()
+
+                repair_type = request.form[
+                    "repair_type"
+                ].strip()
 
                 repair_date = date.fromisoformat(
                     request.form["repair_date"]
                 ).isoformat()
 
                 mileage = int(request.form["mileage"])
+
                 cost = float(request.form["cost"])
-                description = request.form.get("description", "").strip()
+
+                description = request.form.get(
+                    "description", ""
+                ).strip()
 
                 if (
                     mileage < 0
@@ -300,9 +356,12 @@ def history():
                      mileage, cost, description)
                     VALUES (?, ?, ?, ?, ?, ?)
                 """, (
-                    vehicle_id, repair_type,
-                    repair_date, mileage,
-                    cost, description
+                    vehicle_id,
+                    repair_type,
+                    repair_date,
+                    mileage,
+                    cost,
+                    description
                 ))
 
                 conn.execute("""
@@ -313,13 +372,19 @@ def history():
 
                 conn.commit()
 
-            except (ValueError, KeyError, sqlite3.IntegrityError):
+            except (
+                ValueError,
+                KeyError,
+                sqlite3.IntegrityError
+            ):
+
                 return "Жөндеу мәліметтерін тексеріңіз!", 400
 
             return redirect(url_for("history"))
 
         vehicle_list = conn.execute("""
-            SELECT * FROM vehicles ORDER BY brand
+            SELECT * FROM vehicles
+            ORDER BY brand
         """).fetchall()
 
         repair_list = conn.execute("""
@@ -336,11 +401,13 @@ def history():
     )
 
 
-# 6. Хабарламалар
+# 6. Хабарламалар орталығы
 
 @app.route("/notifications")
 def notifications():
+
     with closing(get_db_connection()) as conn:
+
         update_statuses(conn)
 
         notification_list = conn.execute("""
@@ -370,9 +437,14 @@ def notifications():
 
 # 7. Хабарламаны оқылған деп белгілеу
 
-@app.route("/notifications/read/<int:item_id>", methods=["POST"])
+@app.route(
+    "/notifications/read/<int:item_id>",
+    methods=["POST"]
+)
 def read_notification(item_id):
+
     with closing(get_db_connection()) as conn:
+
         conn.execute("""
             UPDATE notifications
             SET is_read = 1
@@ -388,7 +460,9 @@ def read_notification(item_id):
 
 @app.route("/reports")
 def reports():
+
     with closing(get_db_connection()) as conn:
+
         update_statuses(conn)
 
         total_cost = conn.execute("""
@@ -427,7 +501,10 @@ def reports():
         )
 
         completion_rate = (
-            round(completed_count / total_maintenance * 100, 1)
+            round(
+                completed_count / total_maintenance * 100,
+                1
+            )
             if total_maintenance else 0
         )
 
@@ -442,7 +519,11 @@ def reports():
             FROM vehicles v
             LEFT JOIN repair_history r
                 ON v.id = r.vehicle_id
-            GROUP BY v.id, v.brand, v.model, v.plate_number
+            GROUP BY
+                v.id,
+                v.brand,
+                v.model,
+                v.plate_number
             ORDER BY total_cost DESC
         """).fetchall()
 
@@ -477,20 +558,55 @@ def reports():
 def ai_assistant():
 
     if request.method == "POST":
-        vehicle = request.form.get("vehicle", "")
-        description = request.form.get("description", "")
+
+        vehicle = request.form.get(
+            "vehicle", ""
+        ).strip()
+
+        description = request.form.get(
+            "description", ""
+        ).strip()
+
+        if not vehicle or not description:
+
+            return render_template(
+                "ai.html",
+                vehicle=vehicle,
+                description=description,
+                error="Барлық мәліметтерді енгізіңіз!"
+            )
+
+        if len(vehicle) > 200 or len(description) > 3000:
+
+            return render_template(
+                "ai.html",
+                vehicle=vehicle,
+                description=description,
+                error="Енгізілген мәтін тым ұзын."
+            )
+
+        result, error = analyze_fault(
+            vehicle,
+            description
+        )
 
         return render_template(
             "ai.html",
             vehicle=vehicle,
             description=description,
-            error="ЖИ моделі әзірге қосылмаған."
+            result=result,
+            error=error
         )
 
     return render_template("ai.html")
 
 
-# Бағдарламаны іске қосу
+# 10. Бағдарламаны іске қосу
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False
+    )

@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}ЖИ көмекшісі{% endblock %}
+
+{% block content %}
+
+<h1>Жасанды интеллект көмекшісі</h1>
+
+<p style="margin-bottom: 25px;">
+    Автокөліктегі ақауларды анықтау және
+    техникалық қызмет көрсету бойынша ұсыныстар алу.
+</p>
+
+<div class="cards">
+
+    <div class="card">
+        <h3>🤖 ЖИ талдауы</h3>
+        <p>Ақауларды мәтін бойынша жіктеу</p>
+    </div>
+
+    <div class="card">
+        <h3>🔧 Диагностика</h3>
+        <p>Ықтимал себептерді анықтау</p>
+    </div>
+
+    <div class="card">
+        <h3>⚠️ Қауіптілік деңгейі</h3>
+        <p>Ақаудың маңыздылығын бағалау</p>
+    </div>
+
+</div>
+
+<form method="POST" action="{{ url_for('ai_assistant') }}">
+
+    <h2>Автокөлік ақауын талдау</h2>
+
+    <label>Автокөлік маркасы мен моделі</label>
+    <input type="text" name="vehicle"
+           placeholder="Мысалы: Toyota Camry"
+           value="{{ vehicle | default('') }}"
+           required>
+
+    <label>Ақаудың сипаттамасы</label>
+
+    <textarea name="description"
+              rows="6"
+              placeholder="Мысалы: тежегішті басқан кезде дыбыс шығады..."
+              required>{{ description | default('') }}</textarea>
+
+    <button type="submit">
+        🤖 Ақауды талдау
+    </button>
+
+</form>
+
+{% if error %}
+
+<div class="table-container">
+    <p style="color: #dc2626;">
+        {{ error }}
+    </p>
+</div>
+
+{% endif %}
+
+{% if result %}
+
+<div class="table-container">
+
+    <h2>Жасанды интеллект талдауының нәтижесі</h2>
+
+    <table>
+
+        <tr>
+            <th>Автокөлік</th>
+            <td>{{ vehicle }}</td>
+        </tr>
+
+        <tr>
+            <th>Ақау санаты</th>
+            <td>{{ result.category }}</td>
+        </tr>
+
+        <tr>
+            <th>Ықтимал себебі</th>
+            <td>{{ result.cause }}</td>
+        </tr>
+
+        <tr>
+            <th>Қауіптілік деңгейі</th>
+            <td>
+
+                {% if result.risk == 'Жоғары' %}
+
+                <span class="status overdue">
+                    Жоғары
+                </span>
+
+                {% elif result.risk == 'Орташа' %}
+
+                <span class="status planned">
+                    Орташа
+                </span>
+
+                {% else %}
+
+                <span class="status completed">
+                    {{ result.risk }}
+                </span>
+
+                {% endif %}
+
+            </td>
+        </tr>
+
+        <tr>
+            <th>Ұсынылатын әрекет</th>
+            <td>{{ result.recommendation }}</td>
+        </tr>
+
+    </table>
+
+</div>
+
+{% endif %}
+
+<div class="table-container">
+
+    <h2>Талдау мысалдары</h2>
+
+    <p style="margin-bottom: 12px;">
+        🔧 Қозғалтқыштан бөгде дыбыс шығады.
+    </p>
+
+    <p style="margin-bottom: 12px;">
+        ⚠️ Тежегіш жүйесі дұрыс жұмыс істемейді.
+    </p>
+
+    <p style="margin-bottom: 12px;">
+        🔋 Аккумулятор тез отырып қалады.
+    </p>
+
+    <p style="margin-bottom: 12px;">
+        🌡️ Қозғалтқыш температурасы жоғарылайды.
+    </p>
+
+    <p style="margin-bottom: 12px;">
+        🚗 Автокөлік жүрген кезде діріл пайда болады.
+    </p>
+
+</div>
+
+<div class="table-container">
+
+    <h3>Маңызды ескерту</h3>
+
+    <p>
+        Жасанды интеллект нәтижелері алдын ала
+        ақпараттық ұсыныс ретінде беріледі.
+        Нақты ақауды анықтау үшін кәсіби
+        техникалық диагностика жүргізу қажет.
+        Қауіпті ақау байқалса, көлікті пайдаланбаңыз.
+    </p>
+
+</div>
+
+{% endblock %}

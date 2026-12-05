@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}ТҚК жоспары{% endblock %}
+
+{% block content %}
+
+<h1>Техникалық қызмет көрсетуді жоспарлау</h1>
+
+<form method="POST" action="{{ url_for('maintenance') }}">
+
+    <h2>Жаңа қызметті жоспарлау</h2>
+
+    <label>Автокөлікті таңдау</label>
+    <select name="vehicle_id" required>
+        <option value="">Автокөлікті таңдаңыз</option>
+
+        {% for vehicle in vehicles | default([]) %}
+        <option value="{{ vehicle.id }}">
+            {{ vehicle.brand }} {{ vehicle.model }}
+            ({{ vehicle.plate_number }})
+        </option>
+        {% endfor %}
+    </select>
+
+    <label>Қызмет көрсету түрі</label>
+    <select name="service_type" required>
+        <option value="">Қызмет түрін таңдаңыз</option>
+        <option>Май ауыстыру</option>
+        <option>Қозғалтқыш диагностикасы</option>
+        <option>Тежегіш жүйесін тексеру</option>
+        <option>Сүзгілерді ауыстыру</option>
+        <option>Шиналарды ауыстыру</option>
+        <option>Аккумуляторды тексеру</option>
+        <option>Жалпы техникалық тексеру</option>
+        <option>Басқа қызмет</option>
+    </select>
+
+    <label>Жоспарланған күні</label>
+    <input type="date" name="planned_date" required>
+
+    <label>Жоспарланған жүріс (км)</label>
+    <input type="number" name="planned_mileage"
+           min="0" placeholder="50000">
+
+    <label>Болжамды құны (теңге)</label>
+    <input type="number" name="cost"
+           min="0" step="0.01" placeholder="25000">
+
+    <label>Қосымша сипаттама</label>
+    <textarea name="description"
+              placeholder="Қызмет туралы ақпарат"></textarea>
+
+    <button type="submit" class="btn-success">
+        + Қызметті жоспарлау
+    </button>
+
+</form>
+
+<div class="table-container">
+
+    <h2>Техникалық қызмет көрсету жоспары</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>Автокөлік</th>
+                <th>Қызмет түрі</th>
+                <th>Жоспарланған күні</th>
+                <th>Жүріс</th>
+                <th>Құны</th>
+                <th>Мәртебесі</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for item in maintenance_list | default([]) %}
+
+            <tr>
+                <td>{{ loop.index }}</td>
+
+                <td>{{ item.brand }} {{ item.model }}</td>
+
+                <td>{{ item.service_type }}</td>
+
+                <td>{{ item.planned_date }}</td>
+
+                <td>{{ item.planned_mileage or '—' }} км</td>
+
+                <td>{{ item.cost }} ₸</td>
+
+                <td>
+                    {% if item.status == 'Орындалған' %}
+                        <span class="status completed">
+                            Орындалған
+                        </span>
+
+                    {% elif item.status == 'Мерзімі өткен' %}
+                        <span class="status overdue">
+                            Мерзімі өткен
+                        </span>
+
+                    {% else %}
+                        <span class="status planned">
+                            Жоспарланған
+                        </span>
+                    {% endif %}
+                </td>
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="7" style="text-align: center;">
+                    Әзірге жоспарланған қызметтер жоқ.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}

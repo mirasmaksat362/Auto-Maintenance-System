@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Хабарламалар{% endblock %}
+
+{% block content %}
+
+<h1>Хабарламалар орталығы</h1>
+
+<div class="cards">
+
+    <div class="card">
+        <h3>🔔 Барлық хабарламалар</h3>
+        <h2>{{ total_notifications | default(0) }}</h2>
+    </div>
+
+    <div class="card">
+        <h3>📩 Оқылмаған хабарламалар</h3>
+        <h2 style="color: #dc2626;">
+            {{ unread_count | default(0) }}
+        </h2>
+    </div>
+
+    <div class="card">
+        <h3>✅ Оқылған хабарламалар</h3>
+        <h2 style="color: #16a34a;">
+            {{ read_count | default(0) }}
+        </h2>
+    </div>
+
+</div>
+
+<div class="table-container">
+
+    <h2>Техникалық қызмет көрсету ескертулері</h2>
+
+    <p style="margin-bottom: 20px;">
+        Бұл бөлімде техникалық қызмет көрсету
+        мерзімдері туралы хабарламалар көрсетіледі.
+    </p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>Автокөлік</th>
+                <th>Хабарлама</th>
+                <th>Күні</th>
+                <th>Мәртебесі</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for item in notifications | default([]) %}
+
+            <tr>
+                <td>{{ loop.index }}</td>
+
+                <td>{{ item.brand }} {{ item.model }}</td>
+
+                <td>{{ item.message }}</td>
+
+                <td>{{ item.notification_date }}</td>
+
+                <td>
+                    {% if item.is_read %}
+
+                    <span class="status completed">
+                        Оқылған
+                    </span>
+
+                    {% else %}
+
+                    <span class="status overdue">
+                        Оқылмаған
+                    </span>
+
+                    {% endif %}
+                </td>
+
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="5" style="text-align: center;">
+                    Әзірге хабарламалар жоқ.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+    </table>
+
+</div>
+
+<div class="table-container">
+
+    <h2>Хабарламалардың түрлері</h2>
+
+    <p style="margin-bottom: 12px;">
+        🟢 Жоспарланған техникалық қызмет көрсету
+    </p>
+
+    <p style="margin-bottom: 12px;">
+        🟡 Қызмет көрсету мерзімінің жақындауы
+    </p>
+
+    <p style="margin-bottom: 12px;">
+        🔴 Қызмет көрсету мерзімінің өтіп кетуі
+    </p>
+
+    <p style="margin-bottom: 12px;">
+        🔧 Автокөліктің жоспарланған жүрісіне жетуі
+    </p>
+
+</div>
+
+{% endblock %}

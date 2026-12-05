@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Басқару панелі{% endblock %}
+
+{% block content %}
+
+<h1>Басқару панелі</h1>
+
+<p style="margin-bottom: 25px;">
+    Автокөліктерге техникалық қызмет көрсетуді
+    жоспарлау жүйесіне қош келдіңіз!
+</p>
+
+<div class="cards">
+
+    <div class="card">
+        <h3>🚗 Барлық автокөліктер</h3>
+        <h2>{{ total_vehicles | default(0) }}</h2>
+    </div>
+
+    <div class="card">
+        <h3>📅 Жоспарланған ТҚК</h3>
+        <h2>{{ planned_count | default(0) }}</h2>
+    </div>
+
+    <div class="card">
+        <h3>✅ Орындалған жұмыстар</h3>
+        <h2 style="color: #16a34a;">
+            {{ completed_count | default(0) }}
+        </h2>
+    </div>
+
+    <div class="card">
+        <h3>⚠️ Мерзімі өткен жұмыстар</h3>
+        <h2 style="color: #dc2626;">
+            {{ overdue_count | default(0) }}
+        </h2>
+    </div>
+
+</div>
+
+<div class="table-container">
+
+    <h2>Жақын техникалық қызмет көрсету мерзімдері</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Автокөлік</th>
+                <th>Қызмет түрі</th>
+                <th>Жоспарланған күні</th>
+                <th>Мәртебесі</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for item in upcoming | default([]) %}
+
+            <tr>
+                <td>{{ item.brand }} {{ item.model }}</td>
+                <td>{{ item.service_type }}</td>
+                <td>{{ item.planned_date }}</td>
+                <td>
+                    <span class="status planned">
+                        {{ item.status }}
+                    </span>
+                </td>
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="4" style="text-align: center;">
+                    Әзірге жоспарланған жұмыстар жоқ.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+    </table>
+
+</div>
+
+<div class="table-container">
+
+    <h2>Жылдам әрекеттер</h2>
+
+    <a class="btn" href="{{ url_for('vehicles') }}">
+        Автокөліктер
+    </a>
+
+    <a class="btn btn-success"
+       href="{{ url_for('maintenance') }}">
+        ТҚК жоспарлау
+    </a>
+
+    <a class="btn" href="{{ url_for('reports') }}">
+        Есептерді қарау
+    </a>
+
+</div>
+
+{% endblock %}

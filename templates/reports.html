@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Есептер{% endblock %}
+
+{% block content %}
+
+<h1>Статистикалық есептер</h1>
+
+<div class="cards">
+
+    <div class="card">
+        <h3>💰 Жалпы жөндеу шығындары</h3>
+        <h2>{{ total_cost | default(0) }} ₸</h2>
+    </div>
+
+    <div class="card">
+        <h3>🔧 Жөндеу жұмыстарының саны</h3>
+        <h2>{{ repair_count | default(0) }}</h2>
+    </div>
+
+    <div class="card">
+        <h3>📊 Орташа жөндеу құны</h3>
+        <h2>{{ average_cost | default(0) }} ₸</h2>
+    </div>
+
+    <div class="card">
+        <h3>✅ ТҚК орындалу деңгейі</h3>
+        <h2 style="color: #16a34a;">
+            {{ completion_rate | default(0) }}%
+        </h2>
+    </div>
+
+</div>
+
+<div class="table-container">
+
+    <h2>Техникалық қызмет көрсету мәртебелері</h2>
+
+    <div style="max-width: 400px; margin: auto;">
+        <canvas id="statusChart"></canvas>
+    </div>
+
+</div>
+
+<div class="table-container">
+
+    <h2>Автокөліктер бойынша жөндеу шығындары</h2>
+
+    <canvas id="costChart"></canvas>
+
+</div>
+
+<div class="table-container">
+
+    <h2>Жөндеу шығындарының есебі</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>Автокөлік</th>
+                <th>Жөндеу саны</th>
+                <th>Жалпы шығын</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for item in cost_report | default([]) %}
+
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ item.brand }} {{ item.model }}</td>
+                <td>{{ item.repair_count }}</td>
+                <td>{{ item.total_cost }} ₸</td>
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="4" style="text-align: center;">
+                    Әзірге есептік мәліметтер жоқ.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+    </table>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+<script>
+
+const statusData = [
+    {{ planned_count | default(0) | tojson }},
+    {{ completed_count | default(0) | tojson }},
+    {{ overdue_count | default(0) | tojson }}
+];
+
+new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+        labels: [
+            'Жоспарланған',
+            'Орындалған',
+            'Мерзімі өткен'
+        ],
+        datasets: [{
+            data: statusData,
+            backgroundColor: [
+                '#2563eb',
+                '#16a34a',
+                '#dc2626'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+const vehicleLabels =
+    {{ vehicle_labels | default([]) | tojson }};
+
+const vehicleCosts =
+    {{ vehicle_costs | default([]) | tojson }};
+
+new Chart(document.getElementById('costChart'), {
+    type: 'bar',
+    data: {
+        labels: vehicleLabels,
+        datasets: [{
+            label: 'Жөндеу шығындары (₸)',
+            data: vehicleCosts,
+            backgroundColor: '#2563eb',
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+</script>
+
+{% endblock %}

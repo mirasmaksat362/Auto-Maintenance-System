@@ -4,36 +4,99 @@ import json
 OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
 MODEL_NAME = "qwen2.5:3b"
 
+CATEGORIES = [
+    "Тежегіш жүйесі",
+    "Қозғалтқыш",
+    "Салқындату жүйесі",
+    "Электр жүйесі",
+    "Аккумулятор",
+    "Аспа жүйесі",
+    "Беріліс қорабы",
+    "Шиналар",
+    "Рульдік басқару",
+    "Жанармай жүйесі",
+    "Жоспарлы техникалық қызмет",
+    "Белгісіз ақау"
+]
+
+CRITICAL_CATEGORIES = {
+    "Тежегіш жүйесі",
+    "Салқындату жүйесі",
+    "Рульдік басқару",
+    "Жанармай жүйесі"
+}
+
 
 def analyze_fault(vehicle, description):
 
+    vehicle = vehicle.strip()
+    description = description.strip()
+
+    if not vehicle or not description:
+        return None, "Барлық мәліметтерді енгізіңіз."
+
+    if len(vehicle) > 200 or len(description) > 3000:
+        return None, "Енгізілген мәтін тым ұзын."
+
     prompt = f"""
-You are a vehicle maintenance assistant.
+You are a vehicle maintenance classification assistant.
+
+Classify the symptoms using exactly one category
+from the following list:
+
+{json.dumps(CATEGORIES, ensure_ascii=False)}
 
 Vehicle: {vehicle}
-Reported symptoms: {description}
+Symptoms: {description}
 
-Classify the reported symptoms.
-Do not claim a confirmed diagnosis.
-Do not invent technical details.
-If information is insufficient, say so.
+Return a JSON object containing:
+category, cause, risk, recommendation.
 
-Return only a JSON object with these fields:
+Write all values in clear Kazakh.
+Use short and understandable sentences.
 
-{{
-    "category": "Ақау санаты",
-    "cause": "Ықтимал себеп",
-    "risk": "Жоғары",
-    "recommendation": "Ұсынылатын әрекет"
-}}
-
-All values must be in Kazakh.
 Risk must be one of:
 Жоғары, Орташа, Төмен.
 
-For brake, steering, overheating, fuel leak
-or other potentially dangerous faults,
-use high risk and recommend professional inspection.
+Do not copy field descriptions as answers.
+Do not invent a confirmed diagnosis.
+If unsure, use Белгісіз ақау.
+Do not recommend replacing parts without inspection.
+
+Example 1:
+
+Symptoms: Тежегішті басқанда дыбыс шығады.
+
+{{
+    "category": "Тежегіш жүйесі",
+    "cause": "Тежегіш қалыптарының немесе дискілерінің тозуы мүмкін.",
+    "risk": "Жоғары",
+    "recommendation": "Көлікті пайдаланбай, тежегіш жүйесін маманға тексертіңіз."
+}}
+
+Example 2:
+
+Symptoms: Аккумулятор тез отырып қалады.
+
+{{
+    "category": "Аккумулятор",
+    "cause": "Аккумулятор немесе зарядтау жүйесінде ақау болуы мүмкін.",
+    "risk": "Орташа",
+    "recommendation": "Аккумулятор мен генераторды тексертіңіз."
+}}
+
+Example 3:
+
+Symptoms: Қозғалтқыш майын ауыстыру мерзімі келді.
+
+{{
+    "category": "Жоспарлы техникалық қызмет",
+    "cause": "Жоспарлы қызмет көрсету мерзімі келді.",
+    "risk": "Төмен",
+    "recommendation": "Өндіруші нұсқаулығына сәйкес майды ауыстыруды жоспарлаңыз."
+}}
+
+Return only valid JSON.
 """
 
     payload = {
@@ -42,8 +105,8 @@ use high risk and recommend professional inspection.
         "stream": False,
         "format": "json",
         "options": {
-            "temperature": 0.1,
-            "num_predict": 500
+            "temperature": 0,
+            "num_predict": 400
         }
     }
 
@@ -58,8 +121,10 @@ use high risk and recommend professional inspection.
         response.raise_for_status()
 
         data = response.json()
-
         result = json.loads(data["response"])
+
+        if not isinstance(result, dict):
+            return None, "ЖИ жауабының форматы дұрыс емес."
 
         required_fields = [
             "category",
@@ -69,11 +134,19 @@ use high risk and recommend professional inspection.
         ]
 
         for field in required_fields:
-            if not isinstance(result.get(field), str):
-                return None, "ЖИ жауабының форматы дұрыс емес."
 
-            if not result[field].strip():
-                return None, "ЖИ толық жауап бермеді."
+            value = result.get(field)
+
+            if not isinstance(value, str):
+                return None, "ЖИ жауабы толық емес."
+
+            if not value.strip():
+                return None, "ЖИ бос жауап берді."
+
+            result[field] = value.strip()
+
+        if result["category"] not in CATEGORIES:
+            result["category"] = "Белгісіз ақау"
 
         if result["risk"] not in [
             "Жоғары", "Орташа", "Төмен"
@@ -88,6 +161,7 @@ use high risk and recommend professional inspection.
             "руль",
             "қызып",
             "перегрев",
+            "температурасы жоғары",
             "жанармай ағып",
             "утечка топлива",
             "түтін",
@@ -98,14 +172,56 @@ use high risk and recommend professional inspection.
             "fuel leak"
         ]
 
-        if any(word in symptoms for word in critical_words):
+        # Қосымша жіктеу ережесі
+
+        if any(word in symptoms for word in [
+            "тежегіш", "тормоз", "brake"
+        ]):
+
+            result["category"] = "Тежегіш жүйесі"
+
+            result["cause"] = (
+                "Тежегіш қалыптарының, дискілерінің "
+                "немесе басқа бөлшектерінің "
+                "тозуы мүмкін. Нақты себебі "
+                "диагностика арқылы анықталады."
+            )
+
+        # Қауіпсіздік ережесі
+
+        if (
+            result["category"] in CRITICAL_CATEGORIES
+            or any(word in symptoms for word in critical_words)
+        ):
 
             result["risk"] = "Жоғары"
 
+        if result["risk"] == "Жоғары":
+
             result["recommendation"] = (
                 "Көлікті қауіпсіз жерде тоқтатыңыз. "
-                "Пайдалануды жалғастырмай, "
-                "кәсіби техникалық диагностикаға жүгініңіз."
+                "Пайдалануды жалғастырмай, кәсіби "
+                "техникалық диагностикаға жүгініңіз."
+            )
+
+        elif result["category"] == "Белгісіз ақау":
+
+            result["cause"] = (
+                "Нақты себепті анықтау үшін "
+                "мәлімет жеткіліксіз."
+            )
+
+            result["recommendation"] = (
+                "Ақаудың белгілерін нақтылап, "
+                "маманға тексертіңіз. Қауіптілік "
+                "деңгейі толық анықталған жоқ."
+            )
+
+        else:
+
+            result["recommendation"] = (
+                "Ұсынысты техникалық маманмен нақтылаңыз. "
+                "Диагностикасыз бөлшектерді ауыстырмаңыз."
             )
 
         return result, None
@@ -116,7 +232,7 @@ use high risk and recommend professional inspection.
 
     except requests.exceptions.Timeout:
 
-        return None, "ЖИ моделінің жауап беру уақыты асып кетті."
+        return None, "ЖИ жауап беру уақыты асып кетті."
 
     except requests.exceptions.RequestException:
 

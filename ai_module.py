@@ -1,8 +1,21 @@
 import requests
 import json
+import os
 
-OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
-MODEL_NAME = "qwen2.5:3b"
+# Ollama байланысының параметрлері
+
+OLLAMA_URL = os.getenv(
+    "OLLAMA_URL",
+    "http://127.0.0.1:11434/api/generate"
+)
+
+MODEL_NAME = os.getenv(
+    "OLLAMA_MODEL",
+    "qwen2.5:3b"
+)
+
+
+# Ақау санаттары
 
 CATEGORIES = [
     "Тежегіш жүйесі",
@@ -19,6 +32,9 @@ CATEGORIES = [
     "Белгісіз ақау"
 ]
 
+
+# Қауіпті ақау санаттары
+
 CRITICAL_CATEGORIES = {
     "Тежегіш жүйесі",
     "Салқындату жүйесі",
@@ -26,6 +42,8 @@ CRITICAL_CATEGORIES = {
     "Жанармай жүйесі"
 }
 
+
+# Жасанды интеллект арқылы ақауды талдау
 
 def analyze_fault(vehicle, description):
 
@@ -112,6 +130,8 @@ Return only valid JSON.
 
     try:
 
+        # Ollama API сұранысы
+
         response = requests.post(
             OLLAMA_URL,
             json=payload,
@@ -121,7 +141,10 @@ Return only valid JSON.
         response.raise_for_status()
 
         data = response.json()
+
         result = json.loads(data["response"])
+
+        # Жауап форматын тексеру
 
         if not isinstance(result, dict):
             return None, "ЖИ жауабының форматы дұрыс емес."
@@ -145,15 +168,25 @@ Return only valid JSON.
 
             result[field] = value.strip()
 
+        # Ақау санатын тексеру
+
         if result["category"] not in CATEGORIES:
+
             result["category"] = "Белгісіз ақау"
 
+        # Қауіп деңгейін тексеру
+
         if result["risk"] not in [
-            "Жоғары", "Орташа", "Төмен"
+            "Жоғары",
+            "Орташа",
+            "Төмен"
         ]:
+
             return None, "Қауіптілік деңгейі анықталмады."
 
         symptoms = description.lower()
+
+        # Қауіпті ақаулардың кілт сөздері
 
         critical_words = [
             "тежегіш",
@@ -175,7 +208,9 @@ Return only valid JSON.
         # Қосымша жіктеу ережесі
 
         if any(word in symptoms for word in [
-            "тежегіш", "тормоз", "brake"
+            "тежегіш",
+            "тормоз",
+            "brake"
         ]):
 
             result["category"] = "Тежегіш жүйесі"
@@ -191,10 +226,15 @@ Return only valid JSON.
 
         if (
             result["category"] in CRITICAL_CATEGORIES
-            or any(word in symptoms for word in critical_words)
+            or any(
+                word in symptoms
+                for word in critical_words
+            )
         ):
 
             result["risk"] = "Жоғары"
+
+        # Қауіпті ақауларға ұсыныс
 
         if result["risk"] == "Жоғары":
 
@@ -203,6 +243,8 @@ Return only valid JSON.
                 "Пайдалануды жалғастырмай, кәсіби "
                 "техникалық диагностикаға жүгініңіз."
             )
+
+        # Белгісіз ақаулар
 
         elif result["category"] == "Белгісіз ақау":
 
@@ -217,6 +259,8 @@ Return only valid JSON.
                 "деңгейі толық анықталған жоқ."
             )
 
+        # Қалған ақаулар
+
         else:
 
             result["recommendation"] = (
@@ -226,18 +270,34 @@ Return only valid JSON.
 
         return result, None
 
+    # Байланыс қатесі
+
     except requests.exceptions.ConnectionError:
 
-        return None, "Ollama серверіне қосылу мүмкін болмады."
+        return None, (
+            "Ollama серверіне қосылу мүмкін болмады."
+        )
+
+    # Жауап беру уақытының асып кетуі
 
     except requests.exceptions.Timeout:
 
-        return None, "ЖИ жауап беру уақыты асып кетті."
+        return None, (
+            "ЖИ жауап беру уақыты асып кетті."
+        )
+
+    # API қатесі
 
     except requests.exceptions.RequestException:
 
-        return None, "Ollama API сұранысында қате пайда болды."
+        return None, (
+            "Ollama API сұранысында қате пайда болды."
+        )
+
+    # JSON өңдеу қатесі
 
     except (ValueError, KeyError, TypeError):
 
-        return None, "ЖИ жауабын өңдеу кезінде қате пайда болды."
+        return None, (
+            "ЖИ жауабын өңдеу кезінде қате пайда болды."
+        )

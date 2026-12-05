@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}AutoService{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="sidebar">
+
+    <div class="logo">
+        <h2>AutoService</h2>
+        <p>Автопаркті басқару жүйесі</p>
+    </div>
+
+    <nav>
+        <a href="{{ url_for('dashboard') }}">
+            🏠 Басты бет
+        </a>
+
+        <a href="{{ url_for('vehicles') }}">
+            🚗 Автокөліктер
+        </a>
+
+        <a href="{{ url_for('maintenance') }}">
+            📅 ТҚК жоспары
+        </a>
+
+        <a href="{{ url_for('history') }}">
+            🔧 Жөндеу тарихы
+        </a>
+
+        <a href="{{ url_for('notifications') }}">
+            🔔 Хабарламалар
+        </a>
+
+        <a href="{{ url_for('reports') }}">
+            📊 Есептер
+        </a>
+
+        <a href="{{ url_for('ai_assistant') }}">
+            🤖 ЖИ көмекшісі
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        AutoService © 2026
+    </div>
+
+</div>
+
+<main class="main-content">
+
+    <header class="topbar">
+        <h3>Автокөліктерге техникалық қызмет көрсету</h3>
+        <span>👤 Әкімші</span>
+    </header>
+
+    <section class="content">
+        {% block content %}
+        {% endblock %}
+    </section>
+
+</main>
+
+</body>
+</html>

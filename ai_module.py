@@ -2,7 +2,8 @@ import requests
 import json
 import os
 
-# Ollama байланысының параметрлері
+
+# Ollama параметрлері
 
 OLLAMA_URL = os.getenv(
     "OLLAMA_URL",
@@ -33,7 +34,7 @@ CATEGORIES = [
 ]
 
 
-# Қауіпті ақау санаттары
+# Қауіпті ақаулар санаттары
 
 CRITICAL_CATEGORIES = {
     "Тежегіш жүйесі",
@@ -43,7 +44,7 @@ CRITICAL_CATEGORIES = {
 }
 
 
-# Жасанды интеллект арқылы ақауды талдау
+# ЖИ арқылы ақауды талдау
 
 def analyze_fault(vehicle, description):
 
@@ -174,7 +175,7 @@ Return only valid JSON.
 
             result["category"] = "Белгісіз ақау"
 
-        # Қауіп деңгейін тексеру
+        # Қауіптілік деңгейін тексеру
 
         if result["risk"] not in [
             "Жоғары",
@@ -205,7 +206,7 @@ Return only valid JSON.
             "fuel leak"
         ]
 
-        # Қосымша жіктеу ережесі
+        # Тежегіш жүйесін анықтау
 
         if any(word in symptoms for word in [
             "тежегіш",
@@ -270,15 +271,11 @@ Return only valid JSON.
 
         return result, None
 
-    # Байланыс қатесі
-
     except requests.exceptions.ConnectionError:
 
         return None, (
             "Ollama серверіне қосылу мүмкін болмады."
         )
-
-    # Жауап беру уақытының асып кетуі
 
     except requests.exceptions.Timeout:
 
@@ -286,15 +283,11 @@ Return only valid JSON.
             "ЖИ жауап беру уақыты асып кетті."
         )
 
-    # API қатесі
-
     except requests.exceptions.RequestException:
 
         return None, (
             "Ollama API сұранысында қате пайда болды."
         )
-
-    # JSON өңдеу қатесі
 
     except (ValueError, KeyError, TypeError):
 
